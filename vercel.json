@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/context-war",
+      "destination": "/api/context-war"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
