@@ -69,32 +69,37 @@ src/
     Footer.tsx
 api/
   context-war.ts               # Vercel Serverless Function handler for POST /api/context-war
-server.ts                      # Express server (POST /api/context-war, POST /api/context-war/analyze)
+server.ts                      # Express server (/api/health, /api/context-war, /api/context-war/analyze)
 tests/
-  engine.test.ts               # Automated Node test suite (29 test assertions)
+  engine.test.ts               # Automated Node test suite (schema, invariants & 26 fixture cases)
 ```
 
 ---
 
 ## Technology Stack
 
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
+- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide Icons
 - **Backend / API**: Express 4 (`server.ts`), Vercel Serverless Function (`api/context-war.ts`)
-- **Validation**: Zod
+- **Validation**: Zod v4
 - **Optional AI**: `@google/genai` (server-side Interactions API with `gemini-helium`, deterministic fallback)
-- **Testing**: `tsx --test` (Node built-in test runner)
+- **Testing**: `tsx --test` (`node:test`)
 
 ---
 
-## Installation & Local Commands
+## Quick Start
 
 ```bash
 npm install
 npm run dev      # Starts Express + Vite on http://localhost:3000
+```
+
+Other useful commands:
+
+```bash
 npm run test     # Runs automated engine and validation tests
-npm run lint     # Type-checks TypeScript
+npm run lint     # Type-checks TypeScript (tsc --noEmit)
 npm run build    # Builds frontend (dist/) and server bundle (dist/server.mjs)
-npm run start    # Runs production bundle
+npm run start    # Runs production bundle (node dist/server.mjs)
 ```
 
 ---
@@ -104,19 +109,23 @@ npm run start    # Runs production bundle
 Copy `.env.example` to `.env`:
 
 ```env
-GEMINI_API_KEY="MY_GEMINI_API_KEY"   # Optional — app runs 100% deterministically without it
-APP_URL="MY_APP_URL"
+GEMINI_API_KEY="MY_GEMINI_API_KEY"   # Optional — only for UI advisory cross-check
+APP_URL="MY_APP_URL"                 # Optional — app base URL
 ```
 
-No API keys are ever sent to the client or required for `POST /api/context-war`.
+> **Note:** No API keys are ever sent to the client or required for `POST /api/context-war`. The verification engine runs 100% deterministically without `GEMINI_API_KEY`.
 
 ---
 
 ## API Documentation
 
-### `POST /api/context-war`
+### 1. `GET /api/health`
 
-Public endpoint (no authentication required).
+Health check endpoint returning server status and whether `GEMINI_API_KEY` is configured (`{ status, service, geminiConfigured }`).
+
+### 2. `POST /api/context-war`
+
+Public endpoint (no authentication required) returning strictly `{ case_id, decision, evidence }`.
 
 #### Example Request
 
@@ -181,6 +190,10 @@ curl -X POST http://localhost:3000/api/context-war \
   }'
 ```
 
+### 3. `POST /api/context-war/analyze`
+
+Used by the UI Playground & Evidence Explorer (in `server.ts`). Accepts the same request body plus optional `use_gemini: boolean` and returns `{ response, trace }` with the full 10-stage audit trace.
+
 ---
 
 ## Deployment (Vercel)
@@ -189,7 +202,7 @@ curl -X POST http://localhost:3000/api/context-war \
 2. Import the repository in Vercel.
 3. Build command: `npm run build` · Output directory: `dist`.
 4. `vercel.json` routes `POST /api/context-war` directly to the serverless function `api/context-war.ts` and serves the React dashboard for all other paths.
-5. No environment variables are required for deterministic mode (optionally add `GEMINI_API_KEY` in Vercel project settings for advisory cross-checking).
+5. No environment variables are required for deterministic mode.
 
 ---
 
